@@ -83,8 +83,7 @@ async def test_small_terminals():
             await pilot.pause()
             assert len(str(brand.content)) <= brand.size.width
             assert (
-                max(map(len, str(details.content).splitlines()))
-                <= details.size.width
+                max(map(len, str(details.content).splitlines())) <= details.size.width
             )
             assert panel.size.height > 0
             assert app.selected.address == "demo-02"
