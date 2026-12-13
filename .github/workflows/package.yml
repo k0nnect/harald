@@ -6,6 +6,11 @@ on:
     tags: ["v*"]
   pull_request:
   workflow_dispatch:
+    inputs:
+      publish_registry:
+        description: publish server.json to the official mcp registry after the pypi release
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -20,6 +25,12 @@ jobs:
           version: "0.13.9"
           python-version: "3.13"
       - run: uv lock --check && uv build
+      - name: check packaged drivers from the uvx cache without using bluetooth
+        run: |
+          wheel=$(realpath dist/*.whl)
+          cd "$RUNNER_TEMP"
+          uvx --isolated --from "$wheel" harald drive wh-1000xm5 --help
+          uvx --isolated --from "$wheel" harald drive environmental-sensor --help
       - name: Verify the installed wheel away from the checkout
         run: |
           uv venv "$RUNNER_TEMP/check"
@@ -38,3 +49,26 @@ jobs:
           name: harald-distributions
           path: dist/
           if-no-files-found: error
+
+  registry:
+    if: github.event_name == 'workflow_dispatch' && inputs.publish_registry && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: fetch only the registry entry at the selected commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api -H 'Accept: application/vnd.github.raw+json' \
+            "repos/$GITHUB_REPOSITORY/contents/server.json?ref=$GITHUB_SHA" > server.json
+      - name: validate and publish with github oidc
+        run: |
+          curl -fsSL --retry 3 https://github.com/modelcontextprotocol/registry/releases/download/v1.8.28/mcp-publisher_linux_amd64.tar.gz -o mcp.tar.gz
+          echo '8ba42ca239ce11eea875c006dd258e7992ee0bbac2ebc8adcb3a5aeeb9493943  mcp.tar.gz' | sha256sum --check -
+          tar -xzf mcp.tar.gz mcp-publisher
+          ./mcp-publisher validate server.json
+          ./mcp-publisher login github-oidc
+          ./mcp-publisher publish server.json
