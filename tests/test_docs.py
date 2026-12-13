@@ -55,10 +55,7 @@ BADGE = re.compile(
     r'<img alt="devices: (\d+) decoded" '
     r'src="https://img\.shields\.io/badge/devices-(\d+)%20decoded-'
 )
-XM5_ROW = (
-    "| sony wh-1000xm5 headphones | noise cancelling, ambient and battery over "
-    "bluetooth classic | {status} |"
-)
+SITE = "https://k0nnect.github.io/harald/"
 # the safety section's names for the protected classic profiles, by assigned number
 PROTECTED_NAMES = {
     "hands-free": ("111e", "111f"),
@@ -137,10 +134,10 @@ def test_readme_images_are_repo_relative():
     srcs = _image_srcs(README.read_text(encoding="utf-8"))
     assert len(srcs) >= 6
     ours = [src for src in srcs if not src.startswith("https://")]
-    assert ours == ["assets/banner.svg", "assets/demo.gif"]
+    assert ours == ["assets/banner.svg", "assets/hardware.gif", "assets/demo.gif"]
     assert all((REPO / src).is_file() for src in ours), ours
     # the hero has to load fast on the repo page
-    assert (REPO / "assets" / "demo.gif").stat().st_size < 4_000_000
+    assert sum((REPO / src).stat().st_size for src in ours) < 4_000_000
 
 
 def test_pypi_description_has_absolute_image_urls():
@@ -150,7 +147,9 @@ def test_pypi_description_has_absolute_image_urls():
     assert len(srcs) >= 6
     assert all(src.startswith("https://") for src in srcs), srcs
     ours = [src for src in srcs if "assets/" in src]
-    assert ours == [RAW_ASSETS + "banner.svg", RAW_ASSETS + "demo.gif"]
+    assert ours == [
+        RAW_ASSETS + name for name in ("banner.svg", "hardware.gif", "demo.gif")
+    ]
     # only the image srcs change; the rest of the readme goes to pypi as it is
     assert text.replace(RAW_ASSETS, "assets/") == README.read_text(encoding="utf-8")
 
@@ -296,10 +295,17 @@ def test_badge_counts_decoded_library_entries():
 
 
 def test_devices_table_matches_library_status():
-    status = load_device("wh-1000xm5", root=LIBRARY).status
     section = _section(_prose(README), SECTIONS[2])
-    rows = [line for line in section.splitlines() if "wh-1000xm5" in line]
-    assert rows == [XM5_ROW.format(status=status)]
+    for slug in ("wh-1000xm5", "environmental-sensor"):
+        status = load_device(slug, root=LIBRARY).status
+        link = f"{SITE}devices/{slug}/"
+        rows = [
+            line
+            for line in section.splitlines()
+            if line.startswith("|") and link in line
+        ]
+        assert len(rows) == 1
+        assert rows[0].endswith(f"| {status} |")
 
 
 def test_readme_has_classic_section():
@@ -370,7 +376,7 @@ def test_descriptions_cover_classic():
 
 def test_public_copy_and_dashboard_labels():
     site = (REPO / "docs/site/index.html").read_text(encoding="utf-8")
-    body = site.split("</style>")[1].split("<script>")[0]
+    body = site.split("<nav>")[1].split("</footer>")[0]
     copy = re.sub(r"<[^>]*>", "", body).replace("WH-1000XM5", "")
     assert copy.islower()
     css = (REPO / "src/harald/web/app.css").read_text(encoding="utf-8")

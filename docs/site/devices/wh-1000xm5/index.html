@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>control sony WH-1000XM5 noise cancelling from the terminal · harald</title>
+<meta name="description" content="use harald to check the battery and switch noise cancelling and ambient sound on sony WH-1000XM5 headphones from your terminal. tested on macos.">
+<link rel="canonical" href="https://k0nnect.github.io/harald/devices/wh-1000xm5/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="control sony WH-1000XM5 noise cancelling from the terminal">
+<meta property="og:description" content="noise cancelling, ambient sound and battery over bluetooth classic, with a driver you can read before you run it.">
+<meta property="og:url" content="https://k0nnect.github.io/harald/devices/wh-1000xm5/">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../../site.css">
+<script src="../../site.js" defer></script>
+<nav><strong><a href="../../">harald / ハーラル</a></strong><a href="../../#devices">device guides</a><a href="../../#setup">setup</a><a href="../../#captures">captures</a><a href="https://github.com/k0nnect/harald">github ↗</a></nav>
+<main>
+<section class="intro">
+<h1>control sony <span class="model">WH-1000XM5</span> headphones</h1>
+<p>switch noise cancelling and ambient sound or check your battery from a terminal. harald talks to your headphones over bluetooth classic, without the sony app.</p>
+<p class="jump"><a href="#run">commands</a><a href="#troubleshooting">troubleshooting</a><a href="https://github.com/k0nnect/harald/blob/main/assets/hardware.gif">watch the demo</a></p>
+</section>
+<section class="guide" id="before">
+<h2>before you start</h2>
+<div>
+<p>you need <a href="https://docs.astral.sh/uv/">uv</a> and a pair of WH-1000XM5 headphones paired with your computer. review the <a href="https://github.com/k0nnect/harald/blob/main/devices/wh-1000xm5/driver.py">driver source</a> first. standalone drivers run outside harald’s <a href="#safety">write gate</a>.</p>
+<details open><summary>macos</summary><p>pair the headphones in system settings under bluetooth and keep them connected there, as you would for audio. allow your terminal to use bluetooth under privacy &amp; security.</p></details>
+<details><summary>linux · experimental</summary><p>use bluez 5.50 or newer with bluetoothd running. follow the <a href="https://github.com/k0nnect/harald#二-install">linux pairing steps</a> and keep the headphones on and in range. testing so far uses an emulated device.</p></details>
+<details><summary>windows · not supported</summary><p>harald is ble only on windows, and this driver needs bluetooth classic. it runs on a mac or linux.</p></details>
+<p>close the sony app on your phone, or turn the phone's bluetooth off. the app may hold the control channel while it is open.</p>
+</div>
+</section>
+<section class="guide" id="run">
+<h2>run the driver</h2>
+<div>
+<p>install harald with <a href="https://docs.astral.sh/uv/">uv</a>. the first driver command downloads its dependencies.</p>
+<div class="command"><code>uv tool install harald</code><button type="button">copy</button></div>
+<p>check the current mode without changing it.</p>
+<div class="command"><code>harald drive wh-1000xm5 status</code><button type="button">copy</button></div>
+<h3>read the battery</h3>
+<div class="command"><code>harald drive wh-1000xm5 battery</code><button type="button">copy</button></div>
+<h3>noise cancelling</h3>
+<div class="command"><code>harald drive wh-1000xm5 anc on</code><button type="button">copy</button></div>
+<div class="command"><code>harald drive wh-1000xm5 anc off</code><button type="button">copy</button></div>
+<h3>ambient sound</h3>
+<div class="command"><code>harald drive wh-1000xm5 ambient on</code><button type="button">copy</button></div>
+<div class="command"><code>harald drive wh-1000xm5 ambient off</code><button type="button">copy</button></div>
+<p>the driver looks for a paired name starting with WH-1000XM5. if you renamed yours or have two pairs, find the address with <code>harald classic devices</code>. substitute that address in <code>harald drive wh-1000xm5 --address &lt;address&gt; status</code>.</p>
+</div>
+</section>
+<section class="guide" id="output">
+<h2>what the output means</h2>
+<div>
+<p>each successful command prints one line. run <code>harald drive wh-1000xm5 status</code> to check the current mode.</p>
+<p><code>noise cancelling on</code> · noise control is on, in noise cancelling mode.</p>
+<p><code>ambient on, level 20</code> · ambient sound is on. the level runs from 0 to 20. <code>voice focus</code> is added when that setting is on.</p>
+<p><code>noise control off</code> · neither mode is active. <code>anc off</code> and <code>ambient off</code> both end here.</p>
+<p><code>battery 86%, not charging</code> · the charge in percent, then <code>not charging</code>, <code>charging</code>, <code>charged</code> or <code>unknown</code>.</p>
+<p>switching modes keeps your ambient level, and <code>ambient on</code> keeps voice focus. the driver reads the current state first and sends those values back. the level itself cannot be changed with this driver.</p>
+<p>a failure prints <code>error:</code> and usually a <code>hint:</code> line, then exits 2.</p>
+</div>
+</section>
+<section class="guide" id="troubleshooting">
+<h2>troubleshooting</h2>
+<div>
+<details open><summary>no paired WH-1000XM5 found</summary><p>pair the headphones with this computer first. if they have a custom name, pass <code>--address</code>.</p></details>
+<details><summary>WH-1000XM5 is not connected</summary><p>on a mac, turn the headphones on and connect them in system settings under bluetooth. on linux, turn them on, bring them close and disconnect them from your phone.</p></details>
+<details><summary>the control channel is busy</summary><p>another device holds the channel. close the sony app on your phone or turn the phone's bluetooth off, then try again.</p></details>
+<details><summary>the headphones did not answer the handshake</summary><p>move closer, close the sony app, reconnect the headphones and try again.</p></details>
+<details><summary>the mac would not open the control channel</summary><p>check that the headphones are connected for audio. if the channel stays busy, reconnect them.</p></details>
+<details><summary>bluetooth is off or not allowed for this app</summary><p>turn bluetooth on and allow your terminal app in system settings under privacy &amp; security, bluetooth.</p></details>
+<details><summary>rejected this computer's pairing key</summary><p>linux only. the headphones have forgotten the pairing. run <code>bluetoothctl remove &lt;address&gt;</code> and pair again with <code>pairable on</code> set first.</p></details>
+</div>
+</section>
+<section class="guide" id="safety">
+<h2>review before you run</h2>
+<div>
+<p>the <a href="https://github.com/k0nnect/harald#六-safety">write gate</a> limits commands sent through harald’s agent tools. <code>harald drive</code> runs a standalone script directly, without an arming step.</p>
+<p>the driver sends a handshake for each command. <code>status</code> and <code>battery</code> ask for readings. <code>anc</code> and <code>ambient</code> change a setting. see the <a href="https://github.com/k0nnect/harald/blob/main/devices/wh-1000xm5/protocol.md">protocol notes</a> for how the headphones reply.</p>
+</div>
+</section>
+<section class="guide" id="limits">
+<h2>what is verified</h2>
+<div>
+<p>tested on one WH-1000XM5 running firmware 2.5.1 with a mac. audio kept playing while the driver opened and closed the control channel. other sony models and firmware versions are untested.</p>
+<p>linux support has emulated coverage only. if you try it on real hardware, share a <a href="https://github.com/k0nnect/harald/issues/new?template=device.md">redacted device report</a> with your os, harald version, firmware and what you saw. leave out addresses, pairing data and captures.</p>
+<p><a href="../environmental-sensor/">read a ble environmental sensor</a>, or return to <a href="../../#devices">all device guides</a>. inspect this entry offline with <code>harald device wh-1000xm5</code>.</p>
+</div>
+</section>
+</main>
+<footer>harald · mit <a href="https://github.com/k0nnect/harald/blob/main/CHANGELOG.md">changelog</a><a href="https://github.com/k0nnect/harald/issues">report an issue</a></footer>
+</html>

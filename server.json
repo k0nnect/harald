@@ -2,6 +2,7 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.k0nnect/harald",
   "title": "harald",
+  "websiteUrl": "https://k0nnect.github.io/harald/",
   "description": "helps coding agents work out the bluetooth le and classic protocol of gadgets you own",
   "repository": {
     "url": "https://github.com/k0nnect/harald",

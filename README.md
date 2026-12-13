@@ -16,20 +16,36 @@
   <a href="#二-install">install</a> &nbsp;/&nbsp;
   <a href="#一-how-it-works">how it works</a> &nbsp;/&nbsp;
   <a href="#三-devices">devices</a> &nbsp;/&nbsp;
+  <a href="https://k0nnect.github.io/harald/#devices">device guides</a> &nbsp;/&nbsp;
   <a href="#五-bluetooth-classic">bluetooth classic</a> &nbsp;/&nbsp;
   <a href="#七-contributing-a-device">add your device</a>
 </p>
 
-**try harald offline** · explore three simulated devices, inspect their services and read a battery level. no radio, pairing or agent needed.
+**turn on noise cancelling from a prompt.** in this recording, harald waits for
+approval, sends the command to a pair of sony wh-1000xm5 headphones and
+checks the battery over bluetooth classic.
+
+![harald waits for approval, then the sony wh-1000xm5 confirms noise cancelling is on and reports 76% battery](assets/hardware.gif)
+
+[control your wh-1000xm5 from the terminal](https://k0nnect.github.io/harald/devices/wh-1000xm5/) ·
+[find a device guide](https://k0nnect.github.io/harald/#devices)
+
+**try harald offline.** with [uv](https://docs.astral.sh/uv/), explore three simulated
+devices without bluetooth access, pairing or an agent.
 
 ```sh
 uvx harald demo
 ```
 
+use the arrows to select a device, enter to inspect it and q to quit.
+
+<details>
+<summary>watch the offline demo</summary>
+
 ![harald demo showing the simulated greenhouse sensor, speaker and light in the terminal](assets/demo.gif)
 
-use the arrows to select a device, enter to inspect it and q to quit.
-[watch the real sony headphones demo](https://github.com/k0nnect/harald/blob/main/assets/hardware.gif) ·
+</details>
+
 [quick start](https://k0nnect.github.io/harald/) ·
 [changelog](https://github.com/k0nnect/harald/blob/main/CHANGELOG.md) ·
 [roadmap](https://github.com/k0nnect/harald/blob/main/ROADMAP.md)
@@ -130,17 +146,18 @@ if you run it on linux, tell us how it went in an issue.
 
 | device | what harald found | status |
 | :--- | :--- | :--- |
-| sony wh-1000xm5 headphones | noise cancelling, ambient and battery over bluetooth classic | decoded |
-| environmental sensor | standard ble temperature and humidity, awaiting hardware tests | in progress |
+| [sony wh-1000xm5 headphones](https://k0nnect.github.io/harald/devices/wh-1000xm5/) | noise cancelling, ambient and battery over bluetooth classic | decoded |
+| [environmental sensor](https://k0nnect.github.io/harald/devices/environmental-sensor/) | standard ble temperature and humidity, awaiting hardware tests | in progress |
 | your device | open a pull request with its `device.toml`, `protocol.md` and `driver.py` | wanted |
 
-search with `harald devices sony` or `harald devices --transport ble`.
+[search the guides](https://k0nnect.github.io/harald/#devices) by model, feature or
+service uuid. in the terminal, try `harald devices sony` or `harald devices --transport ble`.
 inspect the sensor with `harald device environmental-sensor`.
 
 each decoded device lives in
 [`devices/`](https://github.com/k0nnect/harald/tree/main/devices) with its protocol
-written up and a standalone driver. `harald devices` lists them, and
-`harald drive <slug> <command>` runs one, for example `harald drive <slug> on`.
+written up and a standalone driver. review the driver before running it. to see
+the headphone commands without connecting, run `harald drive wh-1000xm5 --help`.
 
 ## 四 agent setup
 

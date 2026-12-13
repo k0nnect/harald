@@ -8,6 +8,7 @@ import harald
 
 REPO = Path(__file__).resolve().parents[1]
 GITHUB = "https://github.com/k0nnect/harald"
+GUIDE = "https://k0nnect.github.io/harald/"
 SERVER_NAME = "io.github.k0nnect/harald"
 
 
@@ -24,6 +25,7 @@ def test_pypi_page_shows_the_readme_and_links_the_repo():
     assert hook["content-type"] == "text/markdown"
     assert hook["fragments"] == [{"path": "README.md"}]
     assert project["urls"]["homepage"] == GITHUB
+    assert project["urls"]["documentation"] == GUIDE
     assert project["urls"]["source"] == GITHUB
     assert project["urls"]["issues"] == f"{GITHUB}/issues"
 
@@ -45,6 +47,7 @@ def test_registry_entry_matches_the_release():
     # bump both versions there along with harald.__version__
     server = json.loads((REPO / "server.json").read_text())
     assert server["name"] == SERVER_NAME
+    assert server["websiteUrl"] == GUIDE
     assert server["version"] == harald.__version__
     pypi = [p for p in server["packages"] if p["registryType"] == "pypi"]
     assert [p["identifier"] for p in pypi] == ["harald"]

@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>read a ble temperature and humidity sensor from the terminal · harald</title>
+<meta name="description" content="read temperature and humidity from a bluetooth le environmental sensing (0x181a) device with harald's open source reader. read only, hardware verification still wanted.">
+<link rel="canonical" href="https://k0nnect.github.io/harald/devices/environmental-sensor/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="read a ble temperature and humidity sensor from the terminal">
+<meta property="og:description" content="a read-only reader for the standard environmental sensing service. decoding is tested offline and awaits a hardware report.">
+<meta property="og:url" content="https://k0nnect.github.io/harald/devices/environmental-sensor/">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../../site.css">
+<script src="../../site.js" defer></script>
+<nav><strong><a href="../../">harald / ハーラル</a></strong><a href="../../#devices">device guides</a><a href="../../#setup">setup</a><a href="../../#captures">captures</a><a href="https://github.com/k0nnect/harald">github ↗</a></nav>
+<main>
+<section class="intro">
+<h1>read temperature and humidity over ble</h1>
+<p>harald connects to a bluetooth le environmental sensor, reads its standard measurements and disconnects. the reader passes offline tests and still needs a comparison with a physical sensor.</p>
+<p class="jump"><a href="#run">commands</a><a href="#troubleshooting">troubleshooting</a><a href="#report">report a reading</a></p>
+</section>
+<section class="guide" id="fit">
+<h2>will it work with my sensor?</h2>
+<div>
+<p>look for the environmental sensing service <code>181a</code> and a readable temperature (<code>2a6e</code>) or humidity (<code>2a6f</code>) characteristic. a device that only broadcasts measurements or uses a vendor-specific service needs a different reader.</p>
+<p>after setup, select your sensor in <code>harald tui</code> and press enter to check its services. the full service uuid is <code>0000181a-0000-1000-8000-00805f9b34fb</code>.</p>
+<details open><summary>macos</summary><p>allow your terminal to use bluetooth in system settings under privacy &amp; security. macos shows a uuid in place of the device address. use that uuid.</p></details>
+<details><summary>linux · experimental</summary><p>use bluez 5.50 or newer with bluetoothd running, and check your bluetooth group membership. the linux backend has emulated coverage only.</p></details>
+<details><summary>windows · experimental</summary><p>turn on bluetooth in settings. ble is the only transport on windows, which is all this reader needs. see <a href="https://github.com/k0nnect/harald/blob/main/docs/windows.md">windows setup for harald</a>.</p></details>
+</div>
+</section>
+<section class="guide" id="run">
+<h2>run the reader</h2>
+<div>
+<p>first review the <a href="https://github.com/k0nnect/harald/blob/main/devices/environmental-sensor/driver.py">reader source</a>. this standalone script runs outside harald’s <a href="#safety">write gate</a>. it only reads from the sensor you specify.</p>
+<p>install harald with <a href="https://docs.astral.sh/uv/">uv</a> and check your bluetooth setup.</p>
+<div class="command"><code>uv tool install harald</code><button type="button">copy</button></div>
+<div class="command"><code>harald doctor --scan</code><button type="button">copy</button></div>
+<p>find your sensor's address, or its uuid on macos.</p>
+<div class="command"><code>harald scan</code><button type="button">copy</button></div>
+<p>replace <code>&lt;address&gt;</code>, including the brackets, with the value shown for your sensor.</p>
+<div class="command"><code>harald drive environmental-sensor &lt;address&gt;</code></div>
+</div>
+</section>
+<section class="guide" id="output">
+<h2>what the output means</h2>
+<div>
+<p>the reader prints one line per value, for example <code>0x0010  temperature 21.50 °C</code> and <code>0x0013  humidity 45.00%</code>.</p>
+<p>the first column is the characteristic handle. if a sensor has several probes, the handle tells them apart.</p>
+<p>temperature is a signed 16-bit little-endian number in hundredths of a degree celsius, so the bytes <code>66 08</code> read as 21.50 °C. humidity is unsigned, in hundredths of a percent, so <code>94 11</code> reads as 45.00%.</p>
+<p>temperature is always in celsius. convert before comparing with a display that shows fahrenheit.</p>
+<p>malformed readings and values outside the physical range are dropped without a line. a sensor may expose only one of the two values.</p>
+</div>
+</section>
+<section class="guide" id="troubleshooting">
+<h2>troubleshooting</h2>
+<div>
+<details open><summary>no readable standard temperature or humidity values</summary><p>the reader connected but got no usable readings. check for readable 2a6e or 2a6f characteristics under 181a with <code>harald tui</code>. malformed and out-of-range values also produce this message if no usable reading remains.</p></details>
+<details><summary>the device was not found or the connection failed</summary><p>run <code>harald scan</code> again and copy the address exactly. on macos use the uuid from this computer's scan, because it differs between machines. move the sensor closer and wake it if it sleeps.</p></details>
+<details><summary>the sensor is busy</summary><p>many sensors accept one connection at a time. close the vendor app on your phone, or turn the phone's bluetooth off, then retry.</p></details>
+<details><summary>the scan finds nothing</summary><p>run <code>harald doctor</code> and follow its hints. on macos, check the terminal's bluetooth permission. on linux, confirm bluetoothd is running.</p></details>
+<details><summary>the numbers differ from the display</summary><p>that is exactly what the project needs to hear. note both readings, the units and the difference, and report them as described below.</p></details>
+</div>
+</section>
+<section class="guide" id="safety">
+<h2>review before you run</h2>
+<div>
+<p>harald’s <a href="https://github.com/k0nnect/harald#六-safety">write gate</a> applies to agent tools. <code>harald drive</code> runs the standalone reader directly without arming. the <a href="https://github.com/k0nnect/harald/blob/main/devices/environmental-sensor/protocol.md">protocol notes</a> describe the two standard values the reader requests.</p>
+</div>
+</section>
+<section class="guide" id="report">
+<h2>help verify it</h2>
+<div>
+<p>compare your display with harald at the same moment. add a comment to <a href="https://github.com/k0nnect/harald/issues/1">issue #1</a> with the following details.</p>
+<ul>
+<li>sensor model and firmware if known</li>
+<li>operating system and harald version</li>
+<li>display readings, units and harald’s output</li>
+<li>any difference, including rounding</li>
+</ul>
+<p>leave out addresses, uuids, serial numbers, keys and raw captures. the <a href="https://github.com/k0nnect/harald/blob/main/docs/hardware.md">hardware checklist</a> lists the full steps.</p>
+<p><a href="../wh-1000xm5/">control sony WH-1000XM5 headphones</a>, or return to <a href="../../#devices">all device guides</a>. inspect this entry offline with <code>harald device environmental-sensor</code>.</p>
+</div>
+</section>
+</main>
+<footer>harald · mit <a href="https://github.com/k0nnect/harald/blob/main/CHANGELOG.md">changelog</a><a href="https://github.com/k0nnect/harald/issues">report an issue</a></footer>
+</html>

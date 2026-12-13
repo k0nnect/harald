@@ -2,60 +2,59 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="try harald, the open source bluetooth explorer and mcp server, without a radio.">
+<meta name="description" content="try harald's bluetooth explorer offline, control sony WH-1000XM5 headphones and read ble sensors from your terminal. open source cli and mcp server.">
+<link rel="canonical" href="https://k0nnect.github.io/harald/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="harald · explore bluetooth from your terminal">
+<meta property="og:description" content="try the offline demo and find a guide for your bluetooth device.">
+<meta property="og:url" content="https://k0nnect.github.io/harald/">
+<meta property="og:image" content="https://k0nnect.github.io/harald/still.png">
+<meta property="og:image:alt" content="the harald explorer showing a simulated greenhouse sensor">
 <link rel="icon" href="data:,">
-<title>harald · bluetooth field guide</title>
-<style>
-:root{--ink:#161616;--paper:#f3efe6;--red:#bf102b;--blue:#223da2;--slate:#494740}
-*{box-sizing:border-box}
-body{background:var(--paper);color:var(--ink);font:1.06rem/1.55 system-ui,sans-serif;margin:0}
-main,nav,footer{width:min(1180px,92%);margin:auto}
-nav,footer,.command{display:flex;align-items:center;gap:1.4rem;flex-wrap:wrap}
-nav{padding:1.2rem 0;border-bottom:2px solid}
-nav strong{margin-right:auto;font-size:1.25rem}
-a{color:var(--blue);text-underline-offset:.2em}
-a:hover{color:var(--red)}
-:focus-visible{outline:3px solid var(--blue);outline-offset:4px}
-h1,h2,h3,p{margin:0 0 1rem}
-h1,h2{line-height:1.04;letter-spacing:-.055em}
-h1{font-size:clamp(2.45rem,4.4vw,4rem)}
-h2{font-size:clamp(2rem,3vw,3rem)}
-h3{font-size:1.3rem;letter-spacing:-.025em}
-section{padding:clamp(2rem,5vw,4rem) 0;border-bottom:1px solid #9c998f}
-.hero,.guide{display:grid;gap:4%;grid-template-columns:40% 56%;align-items:center}
-figure{margin:0;min-width:0}
-img{display:block;width:100%;height:auto}
-figcaption,small,footer{color:var(--slate);font-size:.9rem}
-figcaption{margin-top:.7rem}
-code,kbd,button,nav strong{font-family:ui-monospace,Menlo,Consolas,monospace}
-code{overflow-wrap:anywhere;color:var(--red);font-size:.92em}
-kbd{font-size:.84em;border:1px solid #8e8a81;border-bottom-width:2px;border-radius:4px;padding:.07rem .32rem}
-.command{background:white;padding:1rem;gap:.75rem;justify-content:space-between;margin:1.3rem 0}
-.command code{flex:1;min-width:0;font-size:.88rem;color:var(--ink)}
-button{cursor:pointer;color:white;background:var(--red);border:0;padding:.65rem .9rem}
-button:hover{background:var(--ink)}
-.guide{align-items:start}
-details{border-top:1px solid #b2aea3;padding:1rem 0}
-details:first-child{border:0;padding-top:0}
-summary{font-weight:650;cursor:pointer}
-details p{margin:1rem 0 0}
-footer{padding:2rem 0}
-footer a:last-child{margin-left:auto}
-@media(max-width:820px){.hero,.guide{grid-template-columns:100%;gap:1.4rem}nav{gap:.75rem;font-size:.92rem}nav strong{width:100%}.command{display:block}.command button{display:block;margin-top:.75rem}footer{gap:.8rem}}
-</style>
-<nav><strong>harald / ハーラル</strong><a href="#setup">setup</a><a href="#devices">devices</a><a href="#captures">captures</a><a href="https://github.com/k0nnect/harald">github ↗</a></nav>
+<title>harald · bluetooth cli, mcp server and device guides</title>
+<link rel="stylesheet" href="site.css">
+<script src="site.js" defer></script>
+<nav><strong>harald / ハーラル</strong><a href="#devices">device guides</a><a href="#setup">setup</a><a href="#captures">captures</a><a href="https://github.com/k0nnect/harald">github ↗</a></nav>
 <main>
 <section class="hero">
 <div>
 <h1>explore bluetooth from your terminal.</h1>
-<p>harald is a cli and mcp server for understanding gadgets you own. try the offline tour with three simulated devices. all you need is <a href="https://docs.astral.sh/uv/">uv</a>.</p>
+<p>harald is an open source cli and mcp server for gadgets you own. try three simulated devices with <a href="https://docs.astral.sh/uv/">uv</a>.</p>
 <div class="command"><code>uvx harald demo</code><button>copy</button></div>
 <small>after the first download the demo runs offline. it never asks for bluetooth access.</small>
+<p class="example"><a href="devices/wh-1000xm5/">control your sony WH-1000XM5&nbsp;→</a></p>
 </div>
 <figure>
 <picture><source media="(prefers-reduced-motion: reduce)" srcset="still.png"><img src="demo.gif" width="1130" height="730" alt="the offline inspector shows a simulated greenhouse sensor with 87% battery, temperature and humidity services."></picture>
 <figcaption>choose with <kbd>↑</kbd> <kbd>↓</kbd>, inspect with <kbd>enter</kbd> and exit with <kbd>q</kbd>.</figcaption>
 </figure>
+</section>
+<section class="guide" id="devices">
+<div>
+<h2>device guides</h2>
+<p>find your model or a feature you want to use. each guide covers setup, commands and what to expect on your hardware.</p>
+<p>in the terminal, try <code>harald devices sony</code> or <code>harald devices --transport ble</code>.</p>
+</div>
+<div>
+<div id="guide-search" role="search" hidden>
+<label for="device-query">search by device, feature or service uuid</label>
+<input id="device-query" type="search" placeholder="try xm5, humidity or 181a" aria-controls="guide-list" autocomplete="off">
+<p id="guide-count" role="status"></p>
+</div>
+<div id="guide-list">
+<article data-terms="wh1000xm5 headphones headset rfcomm serial hpc anc noise cancellation canceling 956c7b26-d49a-4ba8-b03f-b17d393cb6e2">
+<h3><a href="devices/wh-1000xm5/">sony WH-1000XM5 headphones</a></h3>
+<p>switch noise cancelling and ambient sound, or check the battery.</p>
+<small>bluetooth classic · decoded · tested on macos</small>
+</article>
+<article data-terms="thermometer hygrometer bluetooth le gatt environmental sensing 2a6e 2a6f 0000181a-0000-1000-8000-00805f9b34fb">
+<h3><a href="devices/environmental-sensor/">ble environmental sensor</a></h3>
+<p>read temperature and humidity with the standard 181a service.</p>
+<small>bluetooth le · in progress · needs a hardware report</small>
+</article>
+</div>
+<p class="more">missing a device? <a href="https://github.com/k0nnect/harald/issues/new?template=device.md">request a guide</a> or <a href="https://github.com/k0nnect/harald/blob/main/docs/contributing-devices.md">contribute a driver</a>.</p>
+</div>
 </section>
 <section class="guide" id="setup">
 <h2>from demo to radio</h2>
@@ -68,13 +67,6 @@ footer a:last-child{margin-left:auto}
 <details><summary>windows · experimental</summary><p>turn on bluetooth in settings. only ble is available. see <a href="https://github.com/k0nnect/harald/blob/main/docs/windows.md">windows setup</a>.</p></details>
 <p>open <code>harald tui</code> to scan. select your device and press enter to inspect services. harald reads the standard battery level when available, then disconnects. press <kbd>r</kbd> to refresh or <kbd>a</kbd> for an eight-second interval.</p>
 </div></section>
-<section class="guide" id="devices"><h2>find a driver</h2>
-<div><p>search the installed library with <code>harald devices</code>. filter by name, transport or status.</p>
-<div class="command"><code>harald devices --transport ble</code><button>copy</button></div>
-<h3>sony WH-1000XM5</h3><p>classic · decoded. <a href="https://github.com/k0nnect/harald/blob/main/assets/hardware.gif">watch the headphones demo</a> or inspect the entry with <code>harald device wh-1000xm5</code>.</p>
-<h3>environmental sensor</h3><p>ble · in progress. the standard temperature and humidity reader needs <a href="https://github.com/k0nnect/harald/blob/main/docs/hardware.md">hardware reports</a>.</p>
-<p>review standalone drivers before running them. they operate outside the write gate. <a href="https://github.com/k0nnect/harald/blob/main/docs/contributing-devices.md">contribute a device</a>.</p>
-</div></section>
 <section class="guide" id="captures"><h2>read a capture</h2>
 <div><p>start with the sample timeline in <code>harald dashboard</code>. for your own recording, supply the local path.</p>
 <div class="command"><code>harald dashboard capture.pklg</code><button>copy</button></div>
@@ -82,17 +74,4 @@ footer a:last-child{margin-left:auto}
 <a href="https://github.com/k0nnect/harald/blob/main/docs/dashboard.md">dashboard guide</a> · <a href="https://github.com/k0nnect/harald#四-agent-setup">agent setup</a> · <a href="https://github.com/k0nnect/harald#六-safety">write permissions</a></div></section>
 </main>
 <footer>harald 0.3.2 · mit <a href="https://github.com/k0nnect/harald/blob/main/CHANGELOG.md">changelog</a><a href="https://github.com/k0nnect/harald/issues">report an issue</a></footer>
-<script>
-for (const button of document.querySelectorAll('button')) {
-  const code = button.previousElementSibling;
-  button.setAttribute('aria-label','copy '+code.textContent);
-  button.addEventListener('click', async () => {
-    try { await navigator.clipboard.writeText(code.textContent); button.textContent='copied' }
-    catch { const range=document.createRange(); range.selectNodeContents(code);
-      const selection=window.getSelection(); selection.removeAllRanges(); selection.addRange(range);
-      button.textContent='selected' }
-    setTimeout(()=>button.textContent='copy',1800);
-  });
-}
-</script>
 </html>
