@@ -27,8 +27,8 @@ class Snapshot:
             yield service.uuid
             for char in service.chars:
                 yield f"  {char.handle:04x}  {uuidstr_to_str(char.uuid).lower()}"
-                yield f"        {', '.join(char.properties)}"
-                yield f"        {char.uuid}"
+                yield f"    {', '.join(char.properties)}"
+                yield f"    {char.uuid}"
 
 
 def sample(name, number, signal, battery, profiles):

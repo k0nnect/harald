@@ -67,10 +67,17 @@ class Explorer(App):
         self.busy = False
         self.auto = False
         self.round = 0
+        self._narrow = False
+
+    def brand_text(self, narrow=False):
+        if narrow:
+            mode = "offline demo" if self.demo else "live ble"
+            return f"  harald  /  {mode}  /  read only"
+        mode = "offline demo   /   simulated" if self.demo else "live ble"
+        return f"  h a r a l d     /     {mode}     /     read only"
 
     def compose(self) -> ComposeResult:
-        mode = "offline demo   /   simulated" if self.demo else "live ble"
-        yield Static(f"  h a r a l d     /     {mode}     /     read only", id="brand")
+        yield Static(self.brand_text(), id="brand")
         yield Static(
             "↑ ↓  choose a device    enter  inspect services    tab  scroll details",
             id="guide",
@@ -81,7 +88,11 @@ class Explorer(App):
                 yield Static(id="name", markup=False)
                 yield Static(id="grant", markup=False)
                 yield Static(id="details", markup=False)
-        yield Log(id="events", max_lines=100, highlight=False)
+        events = Log(id="events", max_lines=100, highlight=False)
+        # Read-only activity feed: keep it out of the Tab cycle so Tab goes
+        # straight between the device list and the inspector.
+        events.can_focus = False
+        yield events
         yield Footer()
 
     def on_mount(self):
@@ -96,8 +107,16 @@ class Explorer(App):
         self.action_refresh_devices()
 
     def on_resize(self, event):
-        self.query_one(Horizontal).set_class(event.size.width < 76, "narrow")
-        self.query_one(Log).display = event.size.height >= 22
+        # Side by side, the inspector gets what is left of the fixed-width
+        # device list, which is too narrow for a full UUID line at 80 cols.
+        # Stack below 90 cols so the inspector gets the full width, and hide
+        # the activity log there to give the inspector the rows instead.
+        narrow = event.size.width < 90
+        self.query_one(Horizontal).set_class(narrow, "narrow")
+        self.query_one(Log).display = event.size.height >= 22 and not narrow
+        if narrow != self._narrow:
+            self._narrow = narrow
+            self.query_one("#brand", Static).update(self.brand_text(narrow))
 
     def log_event(self, message):
         self.query_one(Log).write_line(f"{datetime.now():%H:%M:%S}  {clean(message)}")
@@ -215,7 +234,7 @@ class Explorer(App):
                 else:
                     style = (
                         "#afa999"
-                        if "-" in line or line.startswith("        ")
+                        if "-" in line or line.startswith("    ")
                         else "bold #f4ecd9"
                     )
                     body.append(line + "\n", style=style)

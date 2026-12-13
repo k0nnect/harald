@@ -6,7 +6,8 @@ from unittest.mock import AsyncMock, Mock
 
 import pytest
 from fakes import FakeChar, FakeClient, FakeService
-from textual.widgets import Static
+from textual.containers import Horizontal, VerticalScroll
+from textual.widgets import Log, Static
 
 from harald import arm, ble, cli, explorer
 from harald.tui import Explorer
@@ -52,6 +53,59 @@ async def test_walkthrough(monkeypatch, harald_home):
     scan.assert_not_called()
     session.assert_not_called()
     assert not list(harald_home.iterdir())
+
+
+async def test_small_terminals():
+    app = Explorer(demo=True)
+    async with app.run_test(size=(80, 24)) as pilot:
+        await pilot.pause()
+        await app.workers.wait_for_complete()
+        await pilot.press("down", "enter")
+        await app.workers.wait_for_complete()
+        details = app.query_one("#details", Static)
+        brand = app.query_one("#brand", Static)
+        panel = app.query_one("#panel", VerticalScroll)
+        # At 80 cols the layout stacks, so a full UUID line fits the inspector
+        # instead of wrapping mid-UUID beside the device list.
+        assert "narrow" in app.query_one(Horizontal).classes
+        assert max(map(len, str(details.content).splitlines())) <= details.size.width
+        assert len(str(brand.content)) <= brand.size.width
+        assert panel.size.height > 0
+        assert not app.query_one(Log).display
+        await pilot.press("tab")
+        assert app.focused is panel
+        await pilot.press("down", "down")
+        assert panel.scroll_y > 0
+        await pilot.press("tab")
+        assert app.focused.id == "nearby"
+        for width, height in [(58, 21), (50, 20)]:
+            await pilot.resize_terminal(width, height)
+            await pilot.pause()
+            assert len(str(brand.content)) <= brand.size.width
+            assert (
+                max(map(len, str(details.content).splitlines()))
+                <= details.size.width
+            )
+            assert panel.size.height > 0
+            assert app.selected.address == "demo-02"
+        await pilot.press("tab")
+        assert app.focused is panel
+        await pilot.press("q")
+        await pilot.pause()
+        assert not app.is_running
+
+
+async def test_tab_skips_activity_log_at_wide_size():
+    app = Explorer(demo=True)
+    async with app.run_test(size=(100, 30)) as pilot:
+        await pilot.pause()
+        await app.workers.wait_for_complete()
+        assert app.query_one(Log).display
+        await pilot.press("tab")
+        assert app.focused.id == "panel"
+        await pilot.press("tab")
+        # The visible activity log is not a Tab stop.
+        assert app.focused.id == "nearby"
 
 
 async def test_scan_failure_and_retry(monkeypatch):
