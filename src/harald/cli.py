@@ -386,7 +386,18 @@ def _drive(args: argparse.Namespace) -> int:
             f"{meta.slug} has no driver yet",
             hint=f"its status is {meta.status}; run: harald devices",
         )
-    return runner(["uv", "run", str(driver), *args.args], check=False).returncode
+    # uvx puts the driver in uv's cache, where uv refuses to run a script as
+    # a project. Load its dependencies separately and let Python open the file.
+    # --with-requirements reads dependencies but ignores requires-python.
+    metadata = library.script_metadata(driver.read_text(encoding="utf-8"))
+    python = (metadata or {}).get("requires-python", sys.executable)
+    if not isinstance(python, str) or not python.strip():
+        raise LibraryError(f"{meta.slug}: requires-python must be a nonempty string")
+    command = ["uv", "run", "--no-project", "--isolated", "--python", python]
+    if metadata is not None:
+        command.extend(["--with-requirements", str(driver)])
+    command.extend(["--", "python", str(driver), *args.args])
+    return runner(command, check=False).returncode
 
 
 def _notes(args: argparse.Namespace) -> int:

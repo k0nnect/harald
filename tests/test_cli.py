@@ -238,24 +238,55 @@ def test_writes_and_minutes_must_be_positive(capsys):
     assert "aa-11" not in capsys.readouterr().out
 
 
-def test_drive_runs_library_driver_with_uv(tmp_path, monkeypatch):
-    root = tmp_path / "devices"
+@pytest.mark.parametrize(
+    "cached, has_metadata",
+    [(False, True), (True, True), (True, False)],
+    ids=["installed", "uvx", "plain-script"],
+)
+def test_drive_runs_library_driver_with_uv(
+    tmp_path, monkeypatch, capfd, cached, has_metadata
+):
+    # uvx installs harald and its drivers inside uv's cache. Exercise the real
+    # handoff with a local, dependency-free driver and no network or radio.
+    cache = tmp_path / "uv cache"
+    root = (cache if cached else tmp_path) / "devices"
     (root / "demo-lamp").mkdir(parents=True)
     (root / "demo-lamp" / "device.toml").write_text(
         'name = "demo lamp"\nvendor = "acme"\nstatus = "decoded"\nkey_scope = "none"\n'
     )
     driver = root / "demo-lamp" / "driver.py"
-    driver.write_text("print('on')\n")
+    header = '# /// script\n# requires-python = ">=3.11"\n# dependencies = []\n# ///\n'
+    driver.write_text(
+        (header if has_metadata else "") + "import sys\n"
+        "from pathlib import Path\n"
+        "assert Path(__file__).with_name('device.toml').is_file()\n"
+        "print(*sys.argv[1:], sep='|')\n"
+        "sys.exit(3)\n"
+    )
+    monkeypatch.chdir(tmp_path)
+    # Neither the current project's interpreter nor its dependencies should win.
+    (tmp_path / ".python-version").write_text("3.7\n")
+    monkeypatch.setenv("UV_CACHE_DIR", str(cache))
+    monkeypatch.setenv("UV_OFFLINE", "1")
+    monkeypatch.setenv("UV_PYTHON_DOWNLOADS", "never")
     monkeypatch.setattr(library, "devices_root", lambda: root)
-    calls = []
+    monkeypatch.setattr(cli, "runner", subprocess.run)
+    assert cli.main(["drive", "demo-lamp", "warm white", "--hex", "ff00aa"]) == 3
+    assert capfd.readouterr().out.strip() == "warm white|--hex|ff00aa"
 
-    def runner(argv, **kwargs):
-        calls.append(argv)
-        return subprocess.CompletedProcess(argv, 3)
 
-    monkeypatch.setattr(cli, "runner", runner)
-    assert cli.main(["drive", "demo-lamp", "color", "--hex", "ff00aa"]) == 3
-    assert calls == [["uv", "run", str(driver), "color", "--hex", "ff00aa"]]
+def test_drive_rejects_invalid_python_requirement(tmp_path, monkeypatch, capsys):
+    entry = tmp_path / "demo-lamp"
+    entry.mkdir()
+    (entry / "device.toml").write_text(
+        'name = "lamp"\nvendor = "acme"\nstatus = "decoded"\nkey_scope = "none"\n'
+    )
+    (entry / "driver.py").write_text(
+        "# /// script\n# requires-python = 3\n# dependencies = []\n# ///\n"
+    )
+    monkeypatch.setattr(library, "devices_root", lambda: tmp_path)
+    assert cli.main(["drive", "demo-lamp"]) == 2
+    assert "requires-python" in capsys.readouterr().err
 
 
 def test_devices_and_device_show_the_transport(tmp_path, monkeypatch, capsys):

@@ -55,3 +55,4 @@ jobs:
           uv run harald devices
           uv run harald demo --plain
           uv run harald doctor
+          uvx --isolated --from . harald drive environmental-sensor --help

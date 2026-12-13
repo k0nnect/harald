@@ -42,6 +42,9 @@ _CHOICES: dict[str, tuple[tuple[str, ...], str]] = {
     "transport": (get_args(Transport), "use ble or classic"),
 }
 _SLUG = re.compile(r"[a-z0-9][a-z0-9-]*")
+_SCRIPT_BLOCK = re.compile(
+    r"(?m)^# /// script\s*$\s(?P<content>(^#(| .*)$\s)+)^# ///\s*$"
+)
 
 
 @dataclass
@@ -122,6 +125,18 @@ def device_dir(slug: str, *, root: Path | None = None) -> Path:
 
 def driver_path(slug: str, *, root: Path | None = None) -> Path:
     return device_dir(slug, root=root) / "driver.py"
+
+
+def script_metadata(text: str) -> dict | None:
+    """Read a standalone driver's inline script metadata without importing it."""
+    match = _SCRIPT_BLOCK.search(text)
+    if not match:
+        return None
+    body = "".join(
+        line[2:] if line.startswith("# ") else line[1:]
+        for line in match.group("content").splitlines(keepends=True)
+    )
+    return tomllib.loads(body)
 
 
 def protocol_path(slug: str, *, root: Path | None = None) -> Path:

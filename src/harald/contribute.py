@@ -78,9 +78,6 @@ _FORBIDDEN_SUFFIXES = (
     ".der",
     ".p12",
 )
-_SCRIPT_BLOCK = re.compile(
-    r"(?m)^# /// script\s*$\s(?P<content>(^#(| .*)$\s)+)^# ///\s*$"
-)
 _ADDRESS = re.compile(r"\b(?:[0-9a-f]{2}:){5}[0-9a-f]{2}\b", re.IGNORECASE)
 # made-up addresses used in examples and help text
 _PLACEHOLDER_OCTETS = re.compile(r"([0-9a-f])\1")
@@ -606,15 +603,8 @@ def _check_driver(driver: Path, text: str, add: Add) -> ast.Module | None:
 
 
 def _script_metadata(text: str, add: Add) -> dict[str, Any] | None:
-    match = _SCRIPT_BLOCK.search(text)
-    if not match:
-        return None
-    body = "".join(
-        line[2:] if line.startswith("# ") else line[1:]
-        for line in match.group("content").splitlines(keepends=True)
-    )
     try:
-        return tomllib.loads(body)
+        return library.script_metadata(text)
     except tomllib.TOMLDecodeError as exc:
         add("error", f"driver.py script metadata does not parse: {str(exc).lower()}")
         return {}
