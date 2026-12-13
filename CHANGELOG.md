@@ -1,5 +1,13 @@
 # changelog
 
+## 0.3.3: uvx driver fix and device guides
+
+2026-12-13
+
+- fixed `uvx harald drive` on fresh installs. both bundled drivers can now load their dependencies from the uvx cache. try `uvx harald drive wh-1000xm5 --help` without connecting to a device.
+- [search the device guides](https://k0nnect.github.io/harald/#devices) by model, feature or service uuid. the [sony wh-1000xm5](https://k0nnect.github.io/harald/devices/wh-1000xm5/) and [ble environmental sensor](https://k0nnect.github.io/harald/devices/environmental-sensor/) guides cover setup, commands and troubleshooting.
+- the readme now opens with a real headphones demo. the offline demo is still available with `uvx harald demo`.
+
 ## 0.3.2: small terminal fixes and sensor tests
 
 2026-12-13

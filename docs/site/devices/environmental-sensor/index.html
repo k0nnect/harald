@@ -35,6 +35,7 @@
 <p>first review the <a href="https://github.com/k0nnect/harald/blob/main/devices/environmental-sensor/driver.py">reader source</a>. this standalone script runs outside harald’s <a href="#safety">write gate</a>. it only reads from the sensor you specify.</p>
 <p>install harald with <a href="https://docs.astral.sh/uv/">uv</a> and check your bluetooth setup.</p>
 <div class="command"><code>uv tool install harald</code><button type="button">copy</button></div>
+<p>with harald 0.3.3 or newer, you can skip the install and prefix each command with <code>uvx</code>. try <code>uvx harald drive environmental-sensor --help</code> to see the options without connecting.</p>
 <div class="command"><code>harald doctor --scan</code><button type="button">copy</button></div>
 <p>find your sensor's address, or its uuid on macos.</p>
 <div class="command"><code>harald scan</code><button type="button">copy</button></div>
