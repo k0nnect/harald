@@ -5,12 +5,14 @@ from __future__ import annotations
 import asyncio
 from dataclasses import replace
 from datetime import datetime
+from textwrap import wrap
 
+from bleak.uuids import uuidstr_to_str
 from rich.text import Text
 from textual import work
 from textual.app import App, ComposeResult
-from textual.containers import Horizontal, VerticalScroll
-from textual.widgets import Footer, Log, OptionList, Static
+from textual.containers import Horizontal, Vertical
+from textual.widgets import Footer, Log, OptionList, Static, Tree
 
 from harald import arm, ble, explorer
 from harald.errors import HaraldError
@@ -29,26 +31,93 @@ def label(device):
     )
 
 
+def uuid_label(uuid):
+    try:
+        name = uuidstr_to_str(uuid).lower()
+    except ValueError:
+        return clean(uuid)
+    if name in ("unknown", "vendor specific"):
+        return f"{name} · {clean(uuid[:8])}…{clean(uuid[-4:])}"
+    return name
+
+
+class Services(Tree[str]):
+    BINDINGS = [("c", "app.copy_uuid", "copy uuid")]  # noqa: RUF012
+    browsed = False
+
+    def on_focus(self):
+        self.browsed = True
+
+    def on_tree_node_expanded(self, event):
+        # Expanding the last visible row would otherwise hide its UUID below it.
+        if event.node.children:
+            self.call_after_refresh(
+                self.scroll_to_node, event.node.children[0], animate=False
+            )
+
+    def populate(self, services, *, expanded):
+        self.browsed = self.has_focus
+        self.cursor_line = -1
+        self.clear()
+        if not services:
+            self.root.add_leaf("no services listed")
+        for service in services:
+            branch = self.root.add(
+                Text(uuid_label(service.uuid), style="bold"),
+                service.uuid,
+                expand=expanded,
+            )
+            branch.add_leaf(Text(clean(service.uuid), style="#afa999"), service.uuid)
+            for char in service.chars:
+                # Tree rows don't wrap. Keep each line within one UUID's width.
+                label = f"{char.handle:04x}  {uuid_label(char.uuid)}"
+                if char.properties:
+                    label += "  ·  " + ", ".join(char.properties)
+                for line in wrap(label, width=36, break_on_hyphens=False):
+                    branch.add_leaf(Text(line), char.uuid)
+                branch.add_leaf(Text(clean(char.uuid), style="#afa999"), char.uuid)
+        self.cursor_line = 0
+        self.scroll_home(animate=False)
+
+
+DEVICE_GUIDE = "↑↓ choose  enter inspect  tab browse"
+SERVICE_GUIDE = "↑↓ move  enter toggle  tab devices"
+
+
 class Explorer(App):
     TITLE = "harald"
     ENABLE_COMMAND_PALETTE = False
     CSS = """
     Screen { background: #1b1b1a; color: #f4ecd9; }
     #brand { background: #c8102e; color: #ffffff; text-style: bold; padding: 0 1; height: 1; }
-    #guide { height: auto; color: #dec7a4; padding: 1 2 0 2; }
+    #guide { height: auto; max-height: 3; color: #dec7a4; padding: 1 2 0 2; }
     Horizontal { padding: 0 1; }
     Horizontal.narrow { layout: vertical; }
-    OptionList, VerticalScroll, Log {
+    OptionList, #inspector, Log {
         border: round #57534b; border-title-color: #dec7a4;
         background: #1b1b1a; color: #f4ecd9; padding: 0 1;
         scrollbar-size: 1 1;
     }
     OptionList { width: 37; height: 1fr; }
     .narrow OptionList { width: 1fr; height: 5; }
-    .narrow VerticalScroll { height: 1fr; }
-    OptionList:focus, VerticalScroll:focus { border: round #da3044; }
-    OptionList:focus > .option-list--option-highlighted { background: #a70d27; color: white; }
-    #name { color: #f4ecd9; text-style: bold; }
+    .short #guide { max-height: 2; padding: 0 2; }
+    .short .narrow OptionList { height: 3; }
+    .tiny .narrow OptionList { height: 1; border: none; }
+    .compact Horizontal { padding: 0; }
+    #inspector { overflow: hidden; }
+    OptionList:focus, #inspector:focus-within { border: round #da3044; }
+    .compact #inspector { padding: 0; border-left: none; border-right: none; }
+    OptionList:focus > .option-list--option-highlighted, Tree:focus > .tree--cursor {
+        background: #a70d27; color: white;
+    }
+    Tree { background: #1b1b1a; color: #f4ecd9; scrollbar-size: 1 1; overflow-x: hidden; }
+    Tree > .tree--cursor { background: transparent; }
+    Tree > .tree--guides { color: #787266; }
+    #inspector Static { height: 1; text-wrap: nowrap; text-overflow: ellipsis; }
+    #inspector #name {
+        height: auto; max-height: 2; text-wrap: wrap; color: #f4ecd9; text-style: bold;
+    }
+    #status { color: #dec7a4; }
     #grant { color: #e2b479; }
     #events { height: 6; margin: 0 1; }
     Footer { background: #2b2b2b; }
@@ -68,26 +137,30 @@ class Explorer(App):
         self.auto = False
         self.round = 0
         self._narrow = False
+        self._displayed = None
+        self.inspecting = None
+        self.notice = None
 
     def brand_text(self, narrow=False):
         if narrow:
             mode = "offline demo" if self.demo else "live ble"
-            return f"  harald  /  {mode}  /  read only"
+            return f" harald  /  {mode}  /  read only"
         mode = "offline demo   /   simulated" if self.demo else "live ble"
         return f"  h a r a l d     /     {mode}     /     read only"
 
     def compose(self) -> ComposeResult:
         yield Static(self.brand_text(), id="brand")
-        yield Static(
-            "↑ ↓  choose a device    enter  inspect services    tab  scroll details",
-            id="guide",
-        )
+        yield Static(DEVICE_GUIDE, id="guide")
         with Horizontal():
             yield OptionList(id="nearby")
-            with VerticalScroll(id="panel"):
+            with Vertical(id="inspector"):
                 yield Static(id="name", markup=False)
+                yield Static(id="status", markup=False)
                 yield Static(id="grant", markup=False)
-                yield Static(id="details", markup=False)
+                self.services = Services("services", id="panel")
+                self.services.show_root = False
+                self.services.guide_depth = 2
+                yield self.services
         events = Log(id="events", max_lines=100, highlight=False)
         # Read-only activity feed: keep it out of the Tab cycle so Tab goes
         # straight between the device list and the inspector.
@@ -98,7 +171,7 @@ class Explorer(App):
     def on_mount(self):
         self.nearby = self.query_one(OptionList)
         self.nearby.border_title = " nearby · dBm "
-        self.query_one("#panel").border_title = " inspector "
+        self.query_one("#inspector").border_title = " inspector "
         self.query_one(Log).border_title = " activity "
         self.nearby.focus()
         self.set_interval(8, self.tick_scan)
@@ -112,11 +185,34 @@ class Explorer(App):
         # Stack below 90 cols so the inspector gets the full width, and hide
         # the activity log there to give the inspector the rows instead.
         narrow = event.size.width < 90
+        self.screen.set_class(event.size.height < 17, "short")
+        self.screen.set_class(event.size.height < 14, "tiny")
+        self.screen.set_class(event.size.width < 46, "compact")
         self.query_one(Horizontal).set_class(narrow, "narrow")
         self.query_one(Log).display = event.size.height >= 22 and not narrow
         if narrow != self._narrow:
             self._narrow = narrow
             self.query_one("#brand", Static).update(self.brand_text(narrow))
+            # Follow the layout defaults until the user starts browsing.
+            if self._displayed is not None and not self.services.browsed:
+                self._displayed = None
+                self.show_device()
+
+    def show_guide(self):
+        guide = SERVICE_GUIDE if self.services.has_focus else DEVICE_GUIDE
+        widget = self.query_one("#guide", Static)
+        widget.update(Text(self.notice or guide))
+        widget.tooltip = Text(self.notice) if self.notice else None
+
+    def on_descendant_focus(self):
+        self.show_guide()
+
+    def action_copy_uuid(self):
+        node = self.services.cursor_node
+        if node and node.data:
+            self.copy_to_clipboard(node.data)
+            self.query_one("#guide", Static).update("sent uuid to terminal clipboard")
+            self.set_timer(1.5, self.show_guide)
 
     def log_event(self, message):
         self.query_one(Log).write_line(f"{datetime.now():%H:%M:%S}  {clean(message)}")
@@ -146,7 +242,8 @@ class Explorer(App):
     def failure(self, exc):
         message = clean(f"{str(exc) or type(exc).__name__} {getattr(exc, 'hint', '')}")
         self.log_event(message)
-        self.query_one("#guide", Static).update(Text("press r to retry · " + message))
+        self.notice = "press r to retry · " + message
+        self.show_guide()
 
     @work
     async def scan_devices(self):
@@ -184,9 +281,8 @@ class Explorer(App):
             }
             self.show_device()
             self.log_event(f"{len(devices)} nearby · select a device and press enter")
-            self.query_one("#guide", Static).update(
-                "↑ ↓  choose a device    enter  inspect services    tab  scroll details"
-            )
+            self.notice = None
+            self.show_guide()
         except (ble.BleakError, HaraldError, OSError, RuntimeError, ValueError) as exc:
             self.failure(exc)
         finally:
@@ -213,37 +309,53 @@ class Explorer(App):
     def show_device(self):
         device = self.selected
         self.show_grant()
-        self.query_one("#panel", VerticalScroll).scroll_home(animate=False)
         title = self.query_one("#name", Static)
-        details = self.query_one("#details", Static)
+        status = self.query_one("#status", Static)
         if not device:
             title.update("no devices found")
-            details.update("press r to scan again.")
+            status.update("press r to scan again.")
+            self._displayed = None
+            self.services.cursor_line = -1
+            self.services.clear()
             return
-        title.update(clean(f"{device.name or 'unnamed'}  ·  {device.address}"))
+        # Reserve a full line for macOS's 36-character address if it wraps.
+        name = Text(clean(device.name or "unnamed"))
+        name.truncate(32, overflow="ellipsis")
+        title.update(name.append(f"  ·  {clean(device.address)}"))
         snapshot = self.snapshots.get(device.address)
-        if snapshot:
-            body = Text("\ndisconnected · last inspection\n", style="#dec7a4")
-            for line in snapshot.lines():
-                if line.startswith("battery   "):
-                    filled = round(snapshot.battery / 5)
-                    body.append(
-                        "━" * filled + "┄" * (20 - filled) + "  " + line + "\n",
-                        style="bold #9ed6b0",
-                    )
-                else:
-                    style = (
-                        "#afa999"
-                        if "-" in line or line.startswith("    ")
-                        else "bold #f4ecd9"
-                    )
-                    body.append(line + "\n", style=style)
-            details.update(body)
+        if device.address == self.inspecting:
+            status.update("inspecting services…")
+        elif snapshot:
+            line = Text("disconnected · ")
+            if snapshot.battery is None:
+                line.append("battery unavailable")
+            else:
+                filled = round(snapshot.battery / 10)
+                line.append(
+                    f"battery {snapshot.battery}%  "
+                    + "━" * filled
+                    + "┄" * (10 - filled),
+                    style="bold #9ed6b0",
+                )
+            status.update(line)
         else:
-            details.update(
-                "\nadvertised services\n"
-                + ("\n".join(device.service_uuids) or "none listed")
-                + "\n\npress enter to inspect services and read the standard battery level if available."
+            status.update("not connected · advertised services")
+
+        # A scan may update signal strength without changing the selected
+        # device. Keep the user's expanded services and scroll position.
+        displayed = (
+            device.address,
+            snapshot.services if snapshot else device.service_uuids,
+        )
+        if displayed != self._displayed:
+            self._displayed = displayed
+            services = (
+                snapshot.services
+                if snapshot
+                else [ble.ServiceInfo(uuid, []) for uuid in device.service_uuids]
+            )
+            self.services.populate(
+                services, expanded=bool(snapshot and not self._narrow)
             )
 
     def on_option_list_option_selected(self):
@@ -253,11 +365,12 @@ class Explorer(App):
 
     @work
     async def inspect_device(self, device):
+        self.inspecting = device.address
+        self.show_device()
         try:
             self.log_event(f"connecting to {device.name or device.address}…")
-            self.query_one("#guide", Static).update(
-                "inspecting services…  the connection closes automatically."
-            )
+            self.notice = "inspecting services…  disconnects automatically"
+            self.show_guide()
             if self.demo:
                 await asyncio.sleep(0.15)
                 snapshot = next(
@@ -269,11 +382,11 @@ class Explorer(App):
             self.log_event(
                 f"{device.name or device.address} · {len(snapshot.services)} services · disconnected"
             )
-            self.show_device()
-            self.query_one("#guide", Static).update(
-                "tab  focus details    ↑ ↓  scroll    r  refresh nearby devices"
-            )
+            self.notice = None
+            self.show_guide()
         except (ble.BleakError, HaraldError, OSError, RuntimeError, ValueError) as exc:
             self.failure(exc)
         finally:
+            self.inspecting = None
+            self.show_device()
             self.busy = False

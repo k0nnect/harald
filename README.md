@@ -37,7 +37,8 @@ devices without bluetooth access, pairing or an agent.
 uvx harald demo
 ```
 
-use the arrows to select a device, enter to inspect it and q to quit.
+use the arrows to select a device and enter to inspect it. press tab to browse
+services, enter to show or hide a service’s uuid and q to quit.
 
 <details>
 <summary>watch the offline demo</summary>
@@ -109,8 +110,12 @@ the commands for classic gadgets.
 **explorer and dashboard**
 
 in `harald tui`, r refreshes and a toggles automatic scanning. enter briefly connects
-to the selected device and reads its standard battery level when available. both the
-explorer and [local dashboard](https://github.com/k0nnect/harald/blob/main/docs/dashboard.md)
+to the selected device and reads its standard battery level when available. the last
+reading and connection state stay visible as you scroll. tab switches between
+devices and services. in supported terminals, c copies the highlighted service
+or characteristic uuid.
+
+both the explorer and [local dashboard](https://github.com/k0nnect/harald/blob/main/docs/dashboard.md)
 are read-only. keep the dashboard url private and use ctrl-c to stop the server.
 
 **windows (experimental)**

@@ -1,7 +1,8 @@
-"""Regenerate assets/demo.gif with uv run tools/demo/explorer.py, librsvg and ImageMagick."""
+"""Regenerate the demo gif and site still with uv run tools/demo/explorer.py."""
 
 import asyncio
 import os
+import shutil
 import subprocess
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -18,6 +19,9 @@ async def record(folder):
                 ("", 170),
                 ("enter", 280),
                 ("down", 95),
+                ("tab", 95),
+                ("enter", 170),
+                ("tab", 75),
                 ("enter", 220),
                 ("down", 90),
                 ("enter", 180),
@@ -38,6 +42,8 @@ async def record(folder):
                 check=True,
             )
             frames.extend(["-delay", str(delay), png])
+    # Use the inspected greenhouse for the site's reduced-motion alternative.
+    shutil.copyfile(Path(folder) / "1.png", "docs/site/still.png")
     await asyncio.to_thread(
         subprocess.run,
         ["magick", *frames, "-loop", "0", "-layers", "Optimize", "assets/demo.gif"],
