@@ -1,5 +1,15 @@
 # changelog
 
+## 0.3.4: keep device status visible in small terminals
+
+2026-12-29
+
+- in `harald demo` and `harald tui`, the selected device, connection state and battery reading stay in view while you scroll through services. a missing reading now says `battery unavailable`.
+- small terminals show service names first. press tab to browse, enter to reveal the full uuid and c to copy it in supported terminals.
+- a new pilot test resizes the running demo from 100×30 down to 40×12 and back, checking the device and battery reading on the rendered screen.
+
+thanks to [@WilmerPrada](https://github.com/WilmerPrada) for [the layout and test suggestions](https://github.com/Textualize/textual/discussions/6820#discussioncomment-20868176).
+
 ## 0.3.3: uvx driver fix and device guides
 
 2026-12-13

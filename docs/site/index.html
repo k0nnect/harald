@@ -26,7 +26,7 @@
 </div>
 <figure>
 <picture><source media="(prefers-reduced-motion: reduce)" srcset="still.png"><img src="demo.gif" width="1130" height="730" alt="the offline inspector shows a simulated greenhouse sensor with 87% battery, temperature and humidity services."></picture>
-<figcaption>choose with <kbd>↑</kbd> <kbd>↓</kbd>, inspect with <kbd>enter</kbd> and exit with <kbd>q</kbd>.</figcaption>
+<figcaption>choose with <kbd>↑</kbd> <kbd>↓</kbd>, inspect with <kbd>enter</kbd>, browse services with <kbd>tab</kbd> and exit with <kbd>q</kbd>.</figcaption>
 </figure>
 </section>
 <section class="guide" id="devices">
@@ -66,6 +66,7 @@
 <details><summary>linux · experimental</summary><p>use bluez 5.50 or newer with bluetoothd running. check your bluetooth group membership. see the <a href="https://github.com/k0nnect/harald#二-install">pairing guide</a> for classic.</p></details>
 <details><summary>windows · experimental</summary><p>turn on bluetooth in settings. only ble is available. see <a href="https://github.com/k0nnect/harald/blob/main/docs/windows.md">windows setup</a>.</p></details>
 <p>open <code>harald tui</code> to scan. select your device and press enter to inspect services. harald reads the standard battery level when available, then disconnects. press <kbd>r</kbd> to refresh or <kbd>a</kbd> for an eight-second interval.</p>
+<p>press <kbd>tab</kbd> to browse services. use the arrows to pick a name and <kbd>enter</kbd> to show its uuid. <kbd>c</kbd> copies the selected uuid in supported terminals. the device, battery and connection state stay visible as you scroll.</p>
 </div></section>
 <section class="guide" id="captures"><h2>read a capture</h2>
 <div><p>start with the sample timeline in <code>harald dashboard</code>. for your own recording, supply the local path.</p>
@@ -73,5 +74,5 @@
 <p>the dashboard serves data on loopback. keep its url and capture private. press ctrl+c in the terminal to stop it.</p>
 <a href="https://github.com/k0nnect/harald/blob/main/docs/dashboard.md">dashboard guide</a> · <a href="https://github.com/k0nnect/harald#四-agent-setup">agent setup</a> · <a href="https://github.com/k0nnect/harald#六-safety">write permissions</a></div></section>
 </main>
-<footer>harald 0.3.3 · mit <a href="https://github.com/k0nnect/harald/blob/main/CHANGELOG.md">changelog</a><a href="https://github.com/k0nnect/harald/issues">report an issue</a></footer>
+<footer>harald 0.3.4 · mit <a href="https://github.com/k0nnect/harald/blob/main/CHANGELOG.md">changelog</a><a href="https://github.com/k0nnect/harald/issues">report an issue</a></footer>
 </html>
